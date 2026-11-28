@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mis Ventas</title>
+  <meta name="description" content="Ventas, gastos y balance del día y del mes. Funciona sin internet.">
+  <meta name="theme-color" content="#1f3a8a">
+  <!-- iPhone: al agregarla a la pantalla de inicio se abre como app, sin barras de Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mis Ventas">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <h1 id="titulo">Vender</h1>
+    <p id="subtitulo" class="sub"></p>
+  </header>
+  <main id="vista" tabindex="-1"></main>
+  <nav class="pestanas" aria-label="Secciones">
+    <button data-ir="vender" aria-current="page"><span aria-hidden="true">🛒</span>Vender</button>
+    <button data-ir="gastos"><span aria-hidden="true">💸</span>Gastos</button>
+    <button data-ir="resumen"><span aria-hidden="true">📒</span>Resumen</button>
+    <button data-ir="productos"><span aria-hidden="true">🍫</span>Productos</button>
+    <button data-ir="copia"><span aria-hidden="true">💾</span>Copia</button>
+  </nav>
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

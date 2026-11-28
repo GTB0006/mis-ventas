@@ -1,0 +1,16 @@
+{
+  "name": "Mis Ventas",
+  "short_name": "Mis Ventas",
+  "description": "Ventas, gastos y balance. Funciona sin internet.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfcff",
+  "theme_color": "#1f3a8a",
+  "lang": "es-CO",
+  "icons": [
+    { "src": "icono-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
