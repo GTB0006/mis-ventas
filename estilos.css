@@ -1,8 +1,7 @@
-/* Mis Ventas — un cuaderno cuadriculado: tinta azul, resaltador verde para el efectivo,
-   lila para las transferencias y lapicero rojo para los gastos. */
+/* Mis Ventas — fondo gris claro y limpio con tarjetas blancas; azul para la marca, verde para el
+   efectivo, lila para las transferencias y rojo para los gastos. */
 :root {
-  --papel: #fbfcff;
-  --cuadro: #e3e9f7;
+  --papel: #f3f5f9;
   --tinta: #1f2a44;
   --azul: #1f3a8a;
   --suave: #5b6681;
@@ -22,10 +21,6 @@ body {
   font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--tinta);
   background-color: var(--papel);
-  background-image:
-    linear-gradient(var(--cuadro) 1px, transparent 1px),
-    linear-gradient(90deg, var(--cuadro) 1px, transparent 1px);
-  background-size: 22px 22px;
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
   font-size: 17px;
@@ -34,9 +29,9 @@ body {
 .barra {
   position: sticky; top: 0; z-index: 5;
   padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
-  background: color-mix(in srgb, var(--papel) 92%, transparent);
+  background: rgba(255, 255, 255, .94);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  border-bottom: 2px solid var(--rojo-claro);   /* el margen rojo del cuaderno */
+  box-shadow: 0 1px 0 var(--borde), 0 2px 8px rgba(31, 42, 68, .04);
 }
 .barra h1 { margin: 0; font-size: 26px; color: var(--azul); letter-spacing: -0.01em; }
 .sub { margin: 2px 0 0; color: var(--suave); font-size: 14px; }
@@ -56,14 +51,14 @@ main { padding: 14px 16px calc(env(safe-area-inset-bottom) + 96px); max-width: 6
 .pestanas button[aria-current="page"] { color: var(--azul); font-weight: 700; }
 
 h2 { font-size: 15px; color: var(--suave); font-weight: 600; margin: 22px 0 8px; }
-.tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; }
+.tarjeta { background: #fff; border: 1px solid #e6eaf2; border-radius: var(--radio); padding: 14px; box-shadow: 0 1px 3px rgba(31, 42, 68, .06); }
 .vacio { color: var(--suave); text-align: center; padding: 22px 12px; }
 
 /* Vender: los productos como botones grandes */
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .producto {
   position: relative; text-align: left; font: inherit; color: inherit;
-  background: #fff; border: 1.5px solid var(--borde); border-radius: var(--radio);
+  background: #fff; border: 1.5px solid #e6eaf2; border-radius: var(--radio); box-shadow: 0 1px 3px rgba(31, 42, 68, .06);
   padding: 12px; min-height: 84px; display: flex; flex-direction: column; justify-content: space-between;
   transition: transform .08s;
 }
