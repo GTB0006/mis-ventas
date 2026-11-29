@@ -149,3 +149,21 @@ input:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--
 .aviso.error { background: var(--rojo); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Inventario */
+.producto .quedan { font-size: 13px; color: var(--suave); margin-top: 2px; }
+.producto .quedan.pocos { color: #b86e00; font-weight: 600; }
+.producto .quedan.agotado { color: var(--rojo); font-weight: 600; }
+.producto.sin { opacity: .6; }
+select { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--borde); background: #fff; color: var(--tinta); }
+.resumen-inv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+.resumen-inv small { display: block; color: var(--suave); }
+.resumen-inv strong { font-size: 24px; color: var(--azul); }
+.resumen-inv strong.alerta { color: #b86e00; }
+.stock { min-width: 42px; text-align: center; font-weight: 800; font-size: 20px; padding: 4px 8px; border-radius: 10px; background: var(--efectivo-claro); color: var(--efectivo); }
+.stock.pocos { background: #fdf0d5; color: #b86e00; }
+.stock.agotado, .stock.revisar { background: var(--rojo-claro); color: var(--rojo); }
+.estado.pocos { color: #b86e00; font-weight: 600; }
+.estado.agotado, .estado.revisar { color: var(--rojo); font-weight: 600; }
+.nota { background: #fff; border: 1px dashed var(--borde); border-radius: var(--radio); padding: 10px 12px; margin: 0 0 12px; color: var(--suave); font-size: 15px; }
+.enlace { border: 0; background: none; padding: 0; font: inherit; color: var(--azul); font-weight: 600; text-decoration: underline; }

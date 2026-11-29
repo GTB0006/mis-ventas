@@ -13,7 +13,9 @@ celular**. No usa servidores ni cuentas, así que no cuesta nada.
 
 ## Cómo se usa
 
-- **Productos**: agregar lo que vende con su precio. El costo es opcional: si se pone, el resumen dice cuánto ganó.
+- **Inventario**: los productos con su precio y cuántos hay. **Entrada de mercancía**: qué compró, cuántas
+  unidades y cuánto pagó; suma al inventario, calcula el costo de cada una (promedio) y anota sola el gasto.
+  Cada venta descuenta sola. Avisa lo agotado y lo que queda poco, y cuánta plata hay en mercancía.
 - **Vender**: tocar los productos que lleva el cliente (cada toque suma uno), elegir **Efectivo** o
   **Transferencia** y **Registrar venta**. Si se equivoca, la ✕ en "Ventas de hoy" borra esa venta.
 - **Gastos**: lo que sale de la plata de las ventas. *Compra de mercancía* (lo que compra para revender) o

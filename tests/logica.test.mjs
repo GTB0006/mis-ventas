@@ -59,3 +59,69 @@ test("una copia mal formada no reemplaza los datos", () => {
   assert.throws(() => validarCopia({ hola: 1 }), /no es una copia/);
   assert.deepEqual(validarCopia({ productos: [], ventas: [], gastos: [], extra: 1 }), datosVacios());
 });
+
+import { ajustarStock, borrarEntrada, borrarGasto, borrarVenta, inventario, registrarEntrada, registrarVenta } from "../logica.js";
+
+const conProducto = () => {
+  const d = datosVacios();
+  d.productos.push({ id: "choc", nombre: "Chocolatina", precio: 1500, costo: null, stock: 0, minimo: 3, activo: true });
+  return d;
+};
+
+test("una entrada suma unidades, calcula el costo por unidad y crea sola el gasto de mercancía", () => {
+  const d = conProducto();
+  registrarEntrada(d, { productoId: "choc", cantidad: "12", costoTotal: "10.800", medio: "efectivo" });
+  assert.equal(d.productos[0].stock, 12);
+  assert.equal(d.productos[0].costo, 900);
+  assert.equal(d.gastos.length, 1);
+  assert.equal(d.gastos[0].tipo, "mercancia");
+  assert.equal(d.gastos[0].monto, 10800);
+});
+
+test("el costo queda en promedio cuando se compra más a otro precio", () => {
+  const d = conProducto();
+  registrarEntrada(d, { productoId: "choc", cantidad: 5, costoTotal: 4500, medio: "efectivo" });   // 900 c/u
+  registrarEntrada(d, { productoId: "choc", cantidad: 12, costoTotal: 12000, medio: "efectivo" }); // 1000 c/u
+  assert.equal(d.productos[0].stock, 17);
+  assert.equal(d.productos[0].costo, Math.round((5 * 900 + 12000) / 17));
+});
+
+test("vender resta del inventario y borrar la venta lo devuelve", () => {
+  const d = conProducto();
+  registrarEntrada(d, { productoId: "choc", cantidad: 10, costoTotal: 9000, medio: "efectivo" });
+  const v = registrarVenta(d, nuevaVenta([{ productoId: "choc", nombre: "Chocolatina", precio: 1500, costo: 900, cantidad: 3 }], "efectivo"));
+  assert.equal(d.productos[0].stock, 7);
+  borrarVenta(d, v.id);
+  assert.equal(d.productos[0].stock, 10);
+});
+
+test("borrar la entrada (o su gasto) quita las unidades y el gasto juntos", () => {
+  const d = conProducto();
+  const e = registrarEntrada(d, { productoId: "choc", cantidad: 10, costoTotal: 9000, medio: "transferencia" });
+  borrarEntrada(d, e.id);
+  assert.equal(d.productos[0].stock, 0);
+  assert.equal(d.gastos.length, 0);
+  registrarEntrada(d, { productoId: "choc", cantidad: 4, costoTotal: 4000, medio: "efectivo" });
+  borrarGasto(d, d.gastos[0].id);
+  assert.equal(d.productos[0].stock, 0);
+  assert.equal(d.entradas.length, 0);
+});
+
+test("el inventario avisa lo agotado y lo que queda poco, y suma la plata en mercancía", () => {
+  const d = conProducto();
+  d.productos.push({ id: "pap", nombre: "Papas", precio: 2000, costo: 1200, stock: 2, minimo: 3, activo: true });
+  d.productos.push({ id: "gom", nombre: "Gomitas", precio: 1000, costo: 600, stock: 10, minimo: 3, activo: true });
+  const inv = inventario(d);
+  assert.deepEqual(inv.filas.map((f) => [f.nombre, f.estado]), [["Chocolatina", "agotado"], ["Papas", "pocos"], ["Gomitas", "bien"]]);
+  assert.equal(inv.valorTotal, 2 * 1200 + 10 * 600);
+  assert.equal(inv.porComprar, 2);
+  ajustarStock(d, "gom", "8");
+  assert.equal(d.productos[2].stock, 8);
+  assert.throws(() => registrarEntrada(d, { productoId: "gom", cantidad: "", costoTotal: 100, medio: "efectivo" }), /cuántas unidades/);
+});
+
+test("una copia de la versión 1 se abre con el inventario en cero", () => {
+  const v = validarCopia({ productos: [{ id: "a", nombre: "x", precio: 1 }], ventas: [], gastos: [] });
+  assert.equal(v.productos[0].stock, 0);
+  assert.deepEqual(v.entradas, []);
+});

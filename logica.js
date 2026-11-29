@@ -13,7 +13,8 @@
 export const MEDIOS = { efectivo: "Efectivo", transferencia: "Transferencia" };
 export const TIPOS_GASTO = { mercancia: "Compra de mercancía", personal: "Gasto personal" };
 
-export const datosVacios = () => ({ version: 1, productos: [], ventas: [], gastos: [] });
+export const datosVacios = () => ({ version: 2, productos: [], ventas: [], gastos: [], entradas: [] });
+export const MINIMO_POR_DEFECTO = 3;   // "quedan pocos" cuando hay esta cantidad o menos
 
 /** "12.500" o "12500" o "$ 12.500" → 12500. Vacío o inválido → null. */
 export function leerPesos(texto) {
@@ -107,11 +108,119 @@ export function resumen(datos, periodo, hoy = new Date()) {
   };
 }
 
-/** Revisa que un archivo de copia tenga la forma correcta antes de reemplazar los datos. */
+/**
+ * Revisa que un archivo de copia tenga la forma correcta antes de reemplazar los datos.
+ * Una copia de la versión 1 (sin inventario) se acepta: sus productos arrancan con 0 unidades.
+ */
 export function validarCopia(obj) {
   if (!obj || typeof obj !== "object") throw new Error("El archivo no es una copia de Mis Ventas");
   for (const k of ["productos", "ventas", "gastos"]) if (!Array.isArray(obj[k])) throw new Error("El archivo no es una copia de Mis Ventas");
-  return { version: 1, productos: obj.productos, ventas: obj.ventas, gastos: obj.gastos };
+  return {
+    version: 2,
+    productos: obj.productos.map((p) => ({ ...p, stock: Number.isFinite(p.stock) ? p.stock : 0, minimo: Number.isFinite(p.minimo) ? p.minimo : MINIMO_POR_DEFECTO })),
+    ventas: obj.ventas, gastos: obj.gastos,
+    entradas: Array.isArray(obj.entradas) ? obj.entradas : [],
+  };
+}
+
+// ───────────────────────── Inventario ─────────────────────────
+/*
+ * LECCIÓN — el inventario se mueve solo:
+ * nadie escribe "quedan 7". Cada ENTRADA de mercancía suma, cada VENTA resta y borrar una de las dos
+ * deshace su efecto. La única vez que se escribe la cantidad a mano es al CORREGIR después de contar
+ * (ajuste), para cuando algo se perdió, se lo comió o se regaló.
+ *
+ * LECCIÓN — costo promedio:
+ * si tenía 5 chocolatinas que le costaron $900 y compra 12 más a $1.000, no todas le cuestan $1.000.
+ * El costo por unidad pasa a ser el promedio: (5×900 + 12×1.000) / 17 = $971. Así la ganancia del
+ * Resumen no se infla ni se achica cuando cambia el precio del paquete.
+ *
+ * LECCIÓN — una compra, un solo registro:
+ * la entrada crea SOLA su gasto de "Compra de mercancía" (con el mismo valor y medio de pago). Así la
+ * plata y el inventario siempre cuadran y él no tiene que anotar la misma compra dos veces. Borrar ese
+ * gasto o la entrada borra los dos.
+ */
+const producto = (datos, id) => {
+  const p = datos.productos.find((x) => x.id === id);
+  if (!p) throw new Error("Ese producto no existe");
+  return p;
+};
+
+export function registrarEntrada(datos, { productoId, cantidad, costoTotal, medio }, ahora = new Date()) {
+  const p = producto(datos, productoId);
+  const n = typeof cantidad === "number" ? cantidad : leerPesos(cantidad);
+  const total = typeof costoTotal === "number" ? costoTotal : leerPesos(costoTotal);
+  if (!n || n <= 0) throw new Error("Escriba cuántas unidades compró");
+  if (!total || total <= 0) throw new Error("Escriba cuánto pagó en total");
+  if (!MEDIOS[medio]) throw new Error("Elija efectivo o transferencia");
+
+  const antes = Math.max(p.stock ?? 0, 0);
+  const costoAntes = p.costo ?? null;
+  p.costo = antes > 0 && costoAntes != null ? Math.round((antes * costoAntes + total) / (antes + n)) : Math.round(total / n);
+  p.stock = (p.stock ?? 0) + n;
+
+  const entrada = { id: nuevoId(), fecha: ahora.toISOString(), productoId: p.id, nombre: p.nombre, cantidad: n, costoTotal: total, costoUnidad: Math.round(total / n), medio };
+  const gasto = { id: nuevoId(), fecha: entrada.fecha, descripcion: `Mercancía: ${n} ${p.nombre}`, monto: total, medio, tipo: "mercancia", entradaId: entrada.id };
+  entrada.gastoId = gasto.id;
+  datos.entradas.push(entrada);
+  datos.gastos.push(gasto);
+  return entrada;
+}
+
+/** Borra una entrada (se equivocó): resta las unidades y borra su gasto. El costo promedio no se recalcula. */
+export function borrarEntrada(datos, id) {
+  const e = datos.entradas.find((x) => x.id === id);
+  if (!e) return;
+  const p = datos.productos.find((x) => x.id === e.productoId);
+  if (p) p.stock = (p.stock ?? 0) - e.cantidad;
+  datos.entradas = datos.entradas.filter((x) => x.id !== id);
+  datos.gastos = datos.gastos.filter((g) => g.id !== e.gastoId && g.entradaId !== id);
+}
+
+export function borrarGasto(datos, id) {
+  const g = datos.gastos.find((x) => x.id === id);
+  if (g?.entradaId) return borrarEntrada(datos, g.entradaId);
+  datos.gastos = datos.gastos.filter((x) => x.id !== id);
+}
+
+export function registrarVenta(datos, venta) {
+  for (const i of venta.items) {
+    const p = datos.productos.find((x) => x.id === i.productoId);
+    if (p) p.stock = (p.stock ?? 0) - i.cantidad;
+  }
+  datos.ventas.push(venta);
+  return venta;
+}
+
+/** Borra una venta (se equivocó): devuelve las unidades al inventario. */
+export function borrarVenta(datos, id) {
+  const v = datos.ventas.find((x) => x.id === id);
+  if (!v) return;
+  for (const i of v.items) {
+    const p = datos.productos.find((x) => x.id === i.productoId);
+    if (p) p.stock = (p.stock ?? 0) + i.cantidad;
+  }
+  datos.ventas = datos.ventas.filter((x) => x.id !== id);
+}
+
+/** Corregir después de contar: deja la cantidad que de verdad hay. */
+export function ajustarStock(datos, productoId, cantidad) {
+  const n = typeof cantidad === "number" ? cantidad : leerPesos(cantidad);
+  if (n == null || n < 0) throw new Error("Escriba cuántas unidades contó");
+  producto(datos, productoId).stock = n;
+}
+
+/** Lo que hay: cantidad, costo, plata en mercancía y si quedan pocos (o faltan). */
+export function inventario(datos) {
+  const filas = datos.productos.filter((p) => p.activo !== false).map((p) => {
+    const stock = p.stock ?? 0;
+    const minimo = p.minimo ?? MINIMO_POR_DEFECTO;
+    return { id: p.id, nombre: p.nombre, stock, costo: p.costo ?? null, valor: p.costo != null && stock > 0 ? stock * p.costo : 0,
+             estado: stock < 0 ? "revisar" : stock === 0 ? "agotado" : stock <= minimo ? "pocos" : "bien" };
+  });
+  const orden = { revisar: 0, agotado: 1, pocos: 2, bien: 3 };
+  filas.sort((a, b) => orden[a.estado] - orden[b.estado] || a.nombre.localeCompare(b.nombre, "es"));
+  return { filas, valorTotal: filas.reduce((s, f) => s + f.valor, 0), porComprar: filas.filter((f) => f.estado !== "bien").length };
 }
 
 export function nuevoId() {
