@@ -12,7 +12,7 @@
  */
 import {
   MEDIOS, MINIMO_POR_DEFECTO, TIPOS_GASTO, ajustarStock, borrarEntrada, borrarGasto, borrarVenta, claveDia, datosVacios,
-  inventario, leerPesos, nuevaVenta, nuevoGasto, nuevoId, pesos, registrarEntrada, registrarVenta, resumen, validarCopia,
+  inventario, leerPesos, nuevaVenta, nuevoGasto, nuevoId, pesos, porMes, registrarEntrada, registrarVenta, resumen, validarCopia,
 } from "./logica.js";
 
 const CLAVE = "misventas.v1";
@@ -138,9 +138,12 @@ const VISTAS = {
 
   resumen() {
     const r = resumen(datos, estado.periodo);
-    const nombres = { hoy: "Hoy", semana: "Esta semana", mes: "Este mes", mesAnterior: "Mes pasado" };
+    const nombres = { hoy: "Hoy", semana: "Esta semana", mes: "Este mes", mesAnterior: "Mes pasado", anio: "Este año", todo: "Todo" };
     const ultimo = new Date(r.hasta.getTime() - 1);
+    const primera = [...datos.ventas, ...datos.gastos].map((x) => x.fecha).sort()[0];
     const sub = estado.periodo === "hoy" ? fechaLarga(r.desde)
+      : estado.periodo === "todo" ? (primera ? `Desde el ${new Date(primera).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })}` : "Todavía no hay movimientos")
+      : estado.periodo === "anio" ? `Año ${r.desde.getFullYear()}`
       : `${r.desde.toLocaleDateString("es-CO", { day: "numeric", month: "short" })} – ${ultimo.toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`;
     const fila = (txt, valor, clase = "") => `<tr class="${clase}"><td>${txt}</td><td class="num">${valor}</td></tr>`;
     return {
@@ -184,6 +187,18 @@ const VISTAS = {
         <p class="ayuda">${r.unidadesSinCosto
           ? `Hay ${r.unidadesSinCosto} unidad${r.unidadesSinCosto === 1 ? "" : "es"} vendida${r.unidadesSinCosto === 1 ? "" : "s"} de productos sin costo: no cuentan. Póngale el costo en Productos.`
           : "Precio de venta menos lo que le costó cada producto."}</p></div>
+
+        ${["anio", "todo"].includes(estado.periodo) ? (() => {
+          const m = porMes(datos, estado.periodo);
+          if (!m.filas.length) return "";
+          const nombreMes = (k) => { const [y, mm] = k.split("-"); const t = new Date(+y, +mm - 1, 1).toLocaleDateString("es-CO", { month: "short", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+          return `<h2>Mes a mes</h2>
+          <div class="tarjeta"><table class="mes-a-mes num">
+            <thead><tr><th>Mes</th><th>Vendió</th><th>Gastó</th><th>Quedó</th></tr></thead>
+            <tbody>${m.filas.map((f) => `<tr><td>${nombreMes(f.mes)}</td><td>${pesos(f.vendio)}</td><td class="${f.gasto ? "gasto" : ""}">${pesos(f.gasto)}</td><td class="${f.queda < 0 ? "neg" : ""}">${pesos(f.queda)}</td></tr>`).join("")}</tbody>
+            <tfoot><tr><td>Total</td><td>${pesos(m.total.vendio)}</td><td class="gasto">${pesos(m.total.gasto)}</td><td class="${m.total.queda < 0 ? "neg" : ""}">${pesos(m.total.queda)}</td></tr></tfoot>
+          </table></div>`;
+        })() : ""}
 
         ${r.masVendidos.length ? `<h2>Lo que más vendió</h2>
         <div class="tarjeta"><table class="cuentas">

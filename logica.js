@@ -43,6 +43,8 @@ export function rango(periodo, hoy = new Date()) {
   }
   if (periodo === "mes") return [new Date(h.getFullYear(), h.getMonth(), 1), new Date(h.getFullYear(), h.getMonth() + 1, 1)];
   if (periodo === "mesAnterior") return [new Date(h.getFullYear(), h.getMonth() - 1, 1), new Date(h.getFullYear(), h.getMonth(), 1)];
+  if (periodo === "anio") return [new Date(h.getFullYear(), 0, 1), new Date(h.getFullYear() + 1, 0, 1)];
+  if (periodo === "todo") return [new Date(2000, 0, 1), new Date(h.getFullYear() + 100, 0, 1)];   // desde que empezó
   throw new Error(`Periodo desconocido: ${periodo}`);
 }
 
@@ -225,4 +227,20 @@ export function inventario(datos) {
 
 export function nuevoId() {
   return (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+}
+
+/**
+ * El consolidado mes a mes (para "Este año" y "Todo"): cuánto vendió, gastó y le quedó cada mes,
+ * del más reciente al más viejo, y el acumulado. Solo los meses con movimiento.
+ * LECCIÓN: así no hay que sumar mes por mes a mano; el total de la tabla es el mismo del resumen.
+ */
+export function porMes(datos, periodo, hoy = new Date()) {
+  const r = rango(periodo, hoy);
+  const meses = new Map();
+  const mes = (f) => claveDia(f).slice(0, 7);
+  const fila = (k) => { if (!meses.has(k)) meses.set(k, { mes: k, vendio: 0, gasto: 0 }); return meses.get(k); };
+  for (const v of datos.ventas.filter(dentro(r))) fila(mes(v.fecha)).vendio += v.total;
+  for (const g of datos.gastos.filter(dentro(r))) fila(mes(g.fecha)).gasto += g.monto;
+  const filas = [...meses.values()].map((m) => ({ ...m, queda: m.vendio - m.gasto })).sort((a, b) => b.mes.localeCompare(a.mes));
+  return { filas, total: filas.reduce((t, m) => ({ vendio: t.vendio + m.vendio, gasto: t.gasto + m.gasto, queda: t.queda + m.queda }), { vendio: 0, gasto: 0, queda: 0 }) };
 }

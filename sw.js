@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet.
 // LECCIÓN: al cambiar cualquier archivo hay que subir VERSION; así el celular baja la versión nueva.
-const VERSION = "mis-ventas-v3";
+const VERSION = "mis-ventas-v4";
 const ARCHIVOS = ["./", "index.html", "estilos.css", "app.js", "logica.js", "manifest.webmanifest", "icono.svg", "icono-180.png", "icono-512.png"];
 
 self.addEventListener("install", (e) => {

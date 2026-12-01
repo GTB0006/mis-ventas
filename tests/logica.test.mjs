@@ -125,3 +125,22 @@ test("una copia de la versión 1 se abre con el inventario en cero", () => {
   assert.equal(v.productos[0].stock, 0);
   assert.deepEqual(v.entradas, []);
 });
+
+import { porMes } from "../logica.js";
+
+test("el consolidado suma todo desde el inicio y lo muestra mes a mes", () => {
+  const d = datosVacios();
+  const item = (n) => [{ productoId: "a", nombre: "Chocolatina", precio: 1000, costo: null, cantidad: n }];
+  d.ventas.push(nuevaVenta(item(3), "efectivo", L(2026, 10, 15)));
+  d.ventas.push(nuevaVenta(item(5), "transferencia", L(2026, 11, 20)));
+  d.ventas.push(nuevaVenta(item(2), "efectivo", L(2026, 12, 1)));
+  d.gastos.push(nuevoGasto({ descripcion: "x", monto: 1000, medio: "efectivo", tipo: "personal" }, L(2026, 11, 21)));
+  const hoy = L(2026, 12, 1);
+  const r = resumen(d, "todo", hoy);
+  assert.equal(r.totalVendio, 10000);
+  assert.equal(r.queda.total, 9000);
+  const m = porMes(d, "todo", hoy);
+  assert.deepEqual(m.filas.map((f) => [f.mes, f.vendio, f.gasto, f.queda]), [["2026-12", 2000, 0, 2000], ["2026-11", 5000, 1000, 4000], ["2026-10", 3000, 0, 3000]]);
+  assert.deepEqual(m.total, { vendio: 10000, gasto: 1000, queda: 9000 });
+  assert.equal(resumen(d, "anio", L(2027, 1, 5)).totalVendio, 0);   // el año nuevo arranca en cero
+});
